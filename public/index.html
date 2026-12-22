@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lendify | Personal Loans from $500 to $5,000</title>
+<meta name="description" content="Request a personal loan from $500 to $5,000. One short form connects you with lenders in our network. Free to use, no obligation.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1f3a'/%3E%3Ctext x='32' y='44' font-size='36' font-family='Arial' font-weight='700' text-anchor='middle' fill='%23d4a72c'%3EL%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/assets/styles.css">
+<script src="/assets/track.js"></script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="/">Lend<span>ify</span></a>
+  <nav><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="/apply">Get started</a></nav>
+</div></header>
+
+<section class="hero"><div class="wrap">
+  <div>
+    <h1>Personal loans from <em>$500 to $5,000</em></h1>
+    <p class="lead">Fill out one short form and we'll try to connect you with a lender in our network. It's free and there's no obligation.</p>
+    <ul>
+      <li>One form, about 3 minutes</li>
+      <li>All credit types are welcome to submit a request</li>
+      <li>If you're approved, funds may arrive as soon as the next business day</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>How much do you need?</h2>
+    <p class="sub">Pick an amount to get started.</p>
+    <div class="amounts" id="amts"></div>
+    <a class="btn" id="go" href="/apply">Get Started</a>
+    <p class="small" style="margin:12px 0 0;text-align:center">Submitting a request does not affect your credit score. Lenders may check your credit before making an offer.</p>
+  </div>
+</div></section>
+
+<section class="block" id="how"><div class="wrap">
+  <h2>How it works</h2>
+  <p class="center">Lendify is a free service that connects people with lenders. We are not a lender and we don't make credit decisions.</p>
+  <div class="steps3">
+    <div class="s"><div class="n">1</div><h3>Submit your request</h3><p>Answer a few questions about you, your income and your bank account.</p></div>
+    <div class="s"><div class="n">2</div><h3>Get matched</h3><p>We share your request with lenders and lending partners in our network.</p></div>
+    <div class="s"><div class="n">3</div><h3>Review your offer</h3><p>If a lender makes an offer, read its terms carefully before you accept it.</p></div>
+  </div>
+</div></section>
+
+<section class="block faq" id="faq" style="padding-top:0"><div class="wrap">
+  <h2>Questions</h2>
+  <p class="center">&nbsp;</p>
+  <details><summary>Is Lendify a lender?</summary><p>No. Lendify is a lead generation and matching service. We pass your information to lenders and lending partners, who decide whether to make you an offer and on what terms.</p></details>
+  <details><summary>What does it cost?</summary><p>Using Lendify is free. If you accept a loan, the lender's fees and APR apply. These vary by lender, state and your credit profile, and the lender must show them to you before you sign.</p></details>
+  <details><summary>What do I need?</summary><p>You need to be at least 18 and a U.S. resident, with a steady source of income and an active bank account. Lenders set their own requirements.</p></details>
+  <details><summary>Will this affect my credit?</summary><p>Submitting the form does not affect your credit score. Lenders and their service providers may check your credit, including through credit bureaus, to review your request.</p></details>
+  <details><summary>Where is Lendify available?</summary><p>Lenders in our network don't serve every state. Requests are not accepted from New York residents.</p></details>
+</div></section>
+
+<footer><div class="wrap">
+  <p class="links"><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Use</a><a href="/privacy#ccpa">Do Not Sell or Share My Personal Information</a></p>
+  <p><strong>Lendify is not a lender.</strong> Lendify does not make loans or credit decisions. We connect consumers with lenders and lending partners who may be able to help. Submitting a request does not guarantee you will be approved or receive an offer. Loan amounts, rates, fees and terms vary by lender and state, and not every lender serves every state. Lenders may verify your information and may check your credit with consumer reporting agencies.</p>
+  <p><strong>Representative example:</strong> APRs on short-term and installment loans can be high. Before accepting an offer, review the lender's APR, finance charges, payment schedule and late or non-payment fees. Late or missed payments may result in additional fees, collection activity and harm to your credit. Short-term loans are meant for short-term needs, not long-term financial solutions.</p>
+  <p>&copy; <span id="yr"></span> Lendify. Operated by Lead Plateau LLC.</p>
+</div></footer>
+
+<script>
+document.getElementById('yr').textContent = new Date().getFullYear();
+(function(){
+  var amts=[500,1000,1500,2000,3000,5000], box=document.getElementById('amts'), go=document.getElementById('go'), pick=1000;
+  function upd(){ var u=new URL(go.getAttribute('href'),location.origin); u.searchParams.set('amount',pick); go.setAttribute('href',u.pathname+u.search); }
+  amts.forEach(function(a){ var b=document.createElement('button'); b.type='button'; b.className='opt'+(a===pick?' sel':''); b.style.textAlign='center'; b.textContent='$'+a.toLocaleString();
+    b.onclick=function(){ pick=a; box.querySelectorAll('.opt').forEach(function(x){x.classList.remove('sel')}); b.classList.add('sel'); upd(); }; box.appendChild(b); });
+  setTimeout(upd,0);
+})();
+</script>
+</body>
+</html>

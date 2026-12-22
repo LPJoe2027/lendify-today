@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Get Started | Lendify</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1f3a'/%3E%3Ctext x='32' y='44' font-size='36' font-family='Arial' font-weight='700' text-anchor='middle' fill='%23d4a72c'%3EL%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/assets/styles.css">
+<script src="/assets/track.js"></script>
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="logo" href="/">Lend<span>ify</span></a><nav><span style="color:#cfd8e6;font-size:14px">🔒 Secure 256-bit encrypted form</span></nav></div></header>
+
+<div class="apply-shell">
+  <div class="progress"><i id="bar"></i></div>
+  <div class="pmeta"><span id="stepno"></span><span id="pct"></span></div>
+
+  <form id="leadForm" novalidate autocomplete="on">
+    <input type="hidden" name="form-name" value="payday">
+    <input type="hidden" name="site" value="lendify.today">
+    <input type="hidden" name="page" value="apply">
+    <input type="hidden" name="city" id="city">
+    <input type="hidden" name="state" id="state">
+    <input type="hidden" name="dob" id="dob">
+    <input type="hidden" name="consent_timestamp" id="consent_timestamp">
+    <input type="hidden" name="consent_text" id="consent_text">
+    <input type="hidden" name="tcpa_consent" id="tcpa_consent" value="">
+    <input type="hidden" name="form_step" id="form_step" value="0">
+    <input type="hidden" name="xxTrustedFormCertUrl" id="xxTrustedFormCertUrl">
+    <div style="position:absolute;left:-9999px" aria-hidden="true"><label>Leave blank <input name="bot-field" tabindex="-1" autocomplete="off"></label></div>
+    <div id="steps"></div>
+  </form>
+
+  <div class="secure">🔒 Your information is encrypted and sent securely.</div>
+</div>
+
+<footer><div class="wrap">
+  <p class="links"><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Use</a><a href="/privacy#ccpa">Do Not Sell or Share My Personal Information</a></p>
+  <p><strong>Lendify is not a lender</strong> and does not make loans or credit decisions. Submitting a request does not guarantee approval or an offer. Rates, fees and terms vary by lender and state. Not available to New York residents.</p>
+  <p>&copy; <span id="yr"></span> Lendify. Operated by Lead Plateau LLC.</p>
+</div></footer>
+
+<script src="/assets/apply.js"></script>
+<!-- TrustedForm -->
+<script type="text/javascript">
+(function() {
+  var field = 'xxTrustedFormCertUrl';
+  var provideReferrer = false;
+  var invertFieldSensitivity = false;
+  var tf = document.createElement('script');
+  tf.type = 'text/javascript'; tf.async = true;
+  tf.src = 'http' + ('https:' == document.location.protocol ? 's' : '') +
+    '://api.trustedform.com/trustedform.js?provide_referrer=' + escape(provideReferrer) + '&field=' + escape(field) + '&l=' +
+    new Date().getTime() + Math.random() + '&invert_field_sensitivity=' + invertFieldSensitivity;
+  var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(tf, s);
+})();
+</script>
+<noscript><img src="https://api.trustedform.com/ns.gif" alt=""></noscript>
+</body>
+</html>
