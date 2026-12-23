@@ -109,10 +109,13 @@
     { title: 'Do you own a car with a clear title?', hint: 'A paid-off vehicle in your name.', auto: true,
       html: choice('auto_title', [['YES', 'Yes'], ['NO', 'No']], true) },
     { title: 'Where should the money go?', hint: 'If you are approved, the lender deposits funds into this account.', last: true,
-      html: input('bank_name', 'Bank name', 'list="banks" autocomplete="off" placeholder="e.g. Chase"') +
-        '<datalist id="banks">' + ['Bank of America', 'Chase', 'Wells Fargo', 'Citibank', 'U.S. Bank', 'PNC Bank', 'Truist', 'Capital One', 'TD Bank', 'Regions Bank', 'Fifth Third Bank', 'KeyBank', 'Huntington', 'Navy Federal Credit Union', 'USAA', 'Chime', 'Varo', 'Cash App (Sutton Bank)', 'Woodforest National Bank', 'BMO', 'Citizens Bank', 'M&T Bank', 'Santander', 'Synovus'].map(function (b) { return '<option value="' + b + '">'; }).join('') + '</datalist>' +
+      html: select('bank_choice', 'Bank', '<option value="">Loading banks…</option>') +
+        '<input type="hidden" name="bank_name">' +
+        '<div class="field" id="bank_other_wrap" style="display:none"><label class="f" for="bank_name_other">Bank or credit union name</label><input class="in" id="bank_name_other" name="bank_name_other" autocomplete="off" placeholder="e.g. Chime, Varo, local credit union"></div>' +
         select('bank_state', 'State where you opened the account', '<option value="">Select state</option>' + opts(STATES)) +
+        '<div class="field" id="bank_loc_wrap" style="display:none"><label class="f" for="bank_location">Which area?</label><select class="in" id="bank_location" name="bank_location"></select></div>' +
         input('routing_number', 'Routing number (9 digits)', 'inputmode="numeric" autocomplete="off" maxlength="9" data-tf-sensitive="true"') +
+        '<div class="small" id="routing_hint" style="margin:-8px 0 12px"></div>' +
         input('account_number', 'Account number', 'inputmode="numeric" autocomplete="off" maxlength="17" data-tf-sensitive="true"') +
         '<div class="consent" id="consentbox"></div>' }
   ];
@@ -173,6 +176,70 @@
     return (3 * (d[0] + d[3] + d[6]) + 7 * (d[1] + d[4] + d[7]) + (d[2] + d[5] + d[8])) % 10 === 0;
   }
 
+
+  // ---- bank dropdown + routing lookup ----
+  var BANKS = {}, ROUTING = {};
+  var STATE_NAMES = {}; STATES.forEach(function (s) { STATE_NAMES[s[0]] = s[1]; });
+  var bankSel = f('bank_choice'), locSel = f('bank_location'), routing = f('routing_number'), hint = $('#routing_hint');
+  var autoRouting = '';
+  function syncBankName() {
+    var c = bankSel.value;
+    f('bank_name').value = c === 'OTHER' ? val('bank_name_other') : c;
+  }
+  function setRouting(aba, label) {
+    if (routing.value && routing.value !== autoRouting) return; // never overwrite what the person typed
+    routing.value = aba || '';
+    autoRouting = aba || '';
+    hint.textContent = aba ? 'Filled in for ' + label + '. Please check it against your checks or banking app.' : '';
+  }
+  function locationsFor(bank, st) {
+    var locs = BANKS[bank] ? Object.keys(BANKS[bank]) : [];
+    if (locs.length === 1) return locs;
+    var name = STATE_NAMES[st] || '';
+    var m = locs.filter(function (l) { return name && (l === name || l.indexOf(name + ' ') === 0 || l.indexOf(name + ',') === 0 || l.indexOf(name + ' -') === 0 || l.indexOf(name + ' –') === 0); });
+    if (!m.length && name) m = locs.filter(function (l) { return /^All other/i.test(l); });
+    return m;
+  }
+  function updateBank() {
+    var bank = bankSel.value;
+    $('#bank_other_wrap').style.display = bank === 'OTHER' ? '' : 'none';
+    syncBankName();
+    var wrap = $('#bank_loc_wrap');
+    wrap.style.display = 'none'; locSel.innerHTML = '';
+    if (!bank || bank === 'OTHER') { setRouting('', ''); return; }
+    var locs = locationsFor(bank, val('bank_state'));
+    if (locs.length === 1) { setRouting(BANKS[bank][locs[0]], bank + (locs[0] === 'All Locations' ? '' : ' (' + locs[0] + ')')); return; }
+    if (locs.length > 1) {
+      locSel.innerHTML = '<option value="">Select area</option>' + locs.map(function (l) { return '<option>' + l + '</option>'; }).join('');
+      wrap.style.display = ''; setRouting('', ''); return;
+    }
+    setRouting('', '');
+    if (val('bank_state')) hint.textContent = "We don't have a routing number for " + bank + ' in that state. Please enter it from your checks or banking app.';
+  }
+  bankSel.addEventListener('change', updateBank);
+  f('bank_state').addEventListener('change', updateBank);
+  f('bank_name_other').addEventListener('input', syncBankName);
+  locSel.addEventListener('change', function () {
+    var b = bankSel.value, l = locSel.value;
+    if (b && l && BANKS[b]) setRouting(BANKS[b][l], b + ' (' + l + ')');
+  });
+  routing.addEventListener('input', function () {
+    if (routing.value !== autoRouting) { autoRouting = ''; hint.textContent = ''; }
+    var b = ROUTING[routing.value];
+    if (routing.value.length === 9 && b && bankSel.value !== b && BANKS[b]) {
+      bankSel.value = b; $('#bank_other_wrap').style.display = 'none'; syncBankName();
+      hint.textContent = 'That routing number belongs to ' + b + '.';
+    }
+  });
+  fetch('/assets/banks.json').then(function (r) { return r.json(); }).then(function (j) {
+    BANKS = j.banks || {}; ROUTING = j.routing || {};
+    bankSel.innerHTML = '<option value="">Select your bank</option>' +
+      Object.keys(BANKS).map(function (b) { return '<option>' + b.replace(/&/g, '&amp;') + '</option>'; }).join('') +
+      '<option value="OTHER">Other bank or credit union</option>';
+  }).catch(function () {
+    bankSel.innerHTML = '<option value="">Select your bank</option><option value="OTHER">Other bank or credit union</option>';
+  });
+
   // validation per step index
   function check(i) {
     var bad = function (n, msg) { if (n && f(n)) { f(n).classList.add('bad'); f(n).focus(); } return msg; };
@@ -226,7 +293,9 @@
         if (!val('unsecured_debt')) return 'Please answer the unsecured debt question.';
         break;
       case 24:
-        if (val('bank_name').length < 2) return bad('bank_name', 'Please enter your bank name.');
+        syncBankName();
+        if (!val('bank_choice')) return bad('bank_choice', 'Please choose your bank.');
+        if (val('bank_name').length < 2) return bad('bank_name_other', 'Please enter your bank name.');
         if (!val('bank_state')) return bad('bank_state', 'Please choose a state.');
         if (!abaValid(val('routing_number'))) return bad('routing_number', 'Please check your 9-digit routing number.');
         if (!/^\d{4,17}$/.test(val('account_number'))) return bad('account_number', 'Please enter your account number.');
