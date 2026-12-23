@@ -7,7 +7,7 @@ packages:
   - name: lead
     functions:
       - name: submit
-        runtime: nodejs:18
+        runtime: nodejs:default
         web: raw
         limits:
           timeout: 30000
