@@ -1,13 +1,9 @@
-// Cloudflare Pages Function: POST /api/lead
+'use strict';
+// DigitalOcean Function: POST /api/lead/submit
 // Validates the Lendify form, maps it to the Lead Prosper campaign fields (same values
 // Sea of Loans sends), and posts it to Lead Prosper's direct_post endpoint.
-//
-// Environment variables (Cloudflare Pages > Settings > Environment variables):
-//   LP_CAMPAIGN_ID   37946
-//   LP_SUPPLIER_ID   the "Lendify Today" supplier id in Lead Prosper
-//   LP_KEY           that supplier's key   (mark as Secret)
-//   LP_TEST          "1" to flag every lead as a test (lp_action=test). Remove to go live.
-//   LP_ENDPOINT      optional, defaults to https://api.leadprosper.io/direct_post
+// Env (set on the functions component in App Platform): LP_CAMPAIGN_ID, LP_SUPPLIER_ID,
+// LP_KEY (secret), LP_TEST ("1" = flag leads as test), LP_ENDPOINT (optional).
 
 const PAY_FREQ = { WEEKLY: '1', BIWEEKLY: '2', TWICEMONTHLY: '3', MONTHLY: '4' };
 const INCOME_TYPE = { EMPLOYMENT: '1', BENEFITS: '2' };
@@ -18,9 +14,6 @@ const digits = (s) => String(s ?? '').replace(/\D/g, '');
 const clean = (s, max = 200) => String(s ?? '').trim().slice(0, max);
 const yn = (v) => (String(v).toUpperCase() === 'YES' || v === true || v === 'true' ? 'true' : 'false');
 
-function json(body, status = 200) {
-  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
-}
 
 function abaValid(a) {
   if (!/^\d{9}$/.test(a)) return false;
@@ -55,7 +48,7 @@ function payAfterNext(next, freq) {
   }
 }
 
-export function mapLead(b, req) {
+function mapLead(b, headers) {
   const errors = [];
   const need = (cond, field, message) => { if (!cond) errors.push({ field, message }); };
 
@@ -97,7 +90,7 @@ export function mapLead(b, req) {
   need(Number(b.loan_amount) >= 100, 'loan_amount', 'Please choose a loan amount.');
   need(Number(b.monthly_income) > 0, 'monthly_income', 'Please choose your monthly income.');
 
-  const ip = req.headers.get('cf-connecting-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0].trim();
+  const ip = headers['do-connecting-ip'] || headers['cf-connecting-ip'] || (headers['x-forwarded-for'] || '').split(',')[0].trim();
 
   const lead = {
     first_name: clean(b.first_name, 50),
@@ -110,7 +103,7 @@ export function mapLead(b, req) {
     state,
     zip_code: zip,
     ip_address: ip,
-    user_agent: clean(req.headers.get('user-agent'), 400),
+    user_agent: clean(headers['user-agent'], 400),
     landing_page_url: clean(b.landing_page_url || b.page_url, 500),
     trustedform_cert_url: clean(b.xxTrustedFormCertUrl, 300),
     tcpa_text: clean(b.consent_text, 1500),
@@ -143,57 +136,57 @@ export function mapLead(b, req) {
   return { lead, errors };
 }
 
-export async function onRequestPost({ request, env }) {
-  let body;
-  try {
-    const ct = request.headers.get('content-type') || '';
-    body = ct.includes('application/json') ? await request.json() : Object.fromEntries(await request.formData());
-  } catch {
-    return json({ error: 'bad_request', message: 'Invalid request.' }, 400);
+
+function reply(body, statusCode = 200) {
+  return { statusCode, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }, body };
+}
+
+async function main(args) {
+  const method = String(args.__ow_method || args.http?.method || 'post').toLowerCase();
+  if (method !== 'post') return reply({ error: 'method_not_allowed' }, 405);
+  const headers = Object.fromEntries(Object.entries(args.__ow_headers || args.http?.headers || {}).map(([k, v]) => [k.toLowerCase(), v]));
+
+  // body: web:raw gives __ow_body (maybe base64); otherwise params are merged into args
+  let b = {};
+  if (typeof args.__ow_body === 'string' && args.__ow_body) {
+    let raw = args.__ow_body;
+    if (!raw.trim().startsWith('{')) { try { raw = Buffer.from(raw, 'base64').toString('utf8'); } catch {} }
+    try { b = JSON.parse(raw); } catch { return reply({ error: 'bad_request' }, 400); }
+  } else {
+    b = Object.fromEntries(Object.entries(args).filter(([k]) => !k.startsWith('__ow_') && k !== 'http'));
   }
 
-  // honeypot: pretend success
-  if (body['bot-field']) return json({ ok: true });
+  if (b['bot-field']) return reply({ ok: true });
 
-  const { lead, errors } = mapLead(body, request);
-  if (errors.length) return json({ error: 'invalid', field: errors[0].field, message: errors[0].message }, 422);
+  const { lead, errors } = mapLead(b, headers);
+  if (errors.length) return reply({ error: 'invalid', field: errors[0].field, message: errors[0].message }, 422);
 
+  const env = process.env;
   if (!env.LP_CAMPAIGN_ID || !env.LP_SUPPLIER_ID || !env.LP_KEY) {
     console.log('lead not sent: Lead Prosper env vars missing');
-    return json({ error: 'not_configured' }, 500);
+    return reply({ error: 'not_configured' }, 500);
   }
-
-  const payload = {
-    lp_campaign_id: String(env.LP_CAMPAIGN_ID),
-    lp_supplier_id: String(env.LP_SUPPLIER_ID),
-    lp_key: String(env.LP_KEY),
-    ...lead,
-  };
+  const payload = { lp_campaign_id: String(env.LP_CAMPAIGN_ID), lp_supplier_id: String(env.LP_SUPPLIER_ID), lp_key: String(env.LP_KEY), ...lead };
   if (env.LP_TEST === '1' || env.LP_TEST === 'true') payload.lp_action = 'test';
 
   let lp = {};
   try {
     const r = await fetch(env.LP_ENDPOINT || 'https://api.leadprosper.io/direct_post', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify(payload),
+      method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(payload),
     });
     lp = await r.json().catch(() => ({}));
   } catch (e) {
     console.log('Lead Prosper post failed', String(e));
-    return json({ error: 'upstream' }, 502);
+    return reply({ error: 'upstream' }, 502);
   }
-
-  // Log the outcome only, never the lead
+  // outcome only, never the lead
   console.log('lp result', JSON.stringify({ status: lp.status, code: lp.code, lead_id: lp.lead_id, message: lp.message }));
 
   const status = String(lp.status || '').toUpperCase();
   const redirect = lp.redirect_url || lp.redirect || (lp.data && lp.data.redirect_url) || '';
-  if (status === 'ACCEPTED') return json({ ok: true, lead_id: lp.lead_id, redirect_url: /^https?:\/\//i.test(redirect) ? redirect : undefined });
-  if (status === 'DUPLICATED' || status === 'DUPLICATE') return json({ error: 'duplicate' });
-  return json({ error: 'rejected' });
+  if (status === 'ACCEPTED') return reply({ ok: true, lead_id: lp.lead_id, redirect_url: /^https?:\/\//i.test(redirect) ? redirect : undefined });
+  if (status === 'DUPLICATED' || status === 'DUPLICATE') return reply({ error: 'duplicate' });
+  return reply({ error: 'rejected' });
 }
 
-export function onRequestGet() {
-  return json({ error: 'method_not_allowed' }, 405);
-}
+module.exports = { main, mapLead };

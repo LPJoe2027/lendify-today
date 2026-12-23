@@ -1,0 +1,14 @@
+environment:
+  LP_CAMPAIGN_ID: "${LP_CAMPAIGN_ID}"
+  LP_SUPPLIER_ID: "${LP_SUPPLIER_ID}"
+  LP_KEY: "${LP_KEY}"
+  LP_TEST: "${LP_TEST}"
+packages:
+  - name: lead
+    functions:
+      - name: submit
+        runtime: nodejs:18
+        web: raw
+        limits:
+          timeout: 30000
+          memory: 256

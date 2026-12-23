@@ -1,0 +1,42 @@
+name: lendify-today
+region: nyc
+domains:
+  - domain: lendify.today
+    type: PRIMARY
+    zone: lendify.today
+  - domain: www.lendify.today
+    type: ALIAS
+    zone: lendify.today
+static_sites:
+  - name: web
+    github:
+      repo: LPJoe2027/lendify-today
+      branch: main
+      deploy_on_push: true
+    source_dir: public
+    output_dir: /
+    catchall_document: index.html
+    routes:
+      - path: /
+functions:
+  - name: api
+    github:
+      repo: LPJoe2027/lendify-today
+      branch: main
+      deploy_on_push: true
+    source_dir: do-functions
+    routes:
+      - path: /api
+    envs:
+      - key: LP_CAMPAIGN_ID
+        value: "37946"
+        scope: RUN_AND_BUILD_TIME
+      - key: LP_SUPPLIER_ID
+        value: "143952"
+        scope: RUN_AND_BUILD_TIME
+      - key: LP_TEST
+        value: "1"
+        scope: RUN_AND_BUILD_TIME
+      - key: LP_KEY
+        type: SECRET
+        scope: RUN_AND_BUILD_TIME

@@ -295,7 +295,7 @@
     var tok = document.querySelector('[name=xxTrustedFormToken]'); if (tok) data.xxTrustedFormToken = tok.value;
     var ping = document.querySelector('[name=xxTrustedFormPingUrl]'); if (ping) data.xxTrustedFormPingUrl = ping.value;
 
-    fetch('/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+    fetch('/api/lead/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
       .then(function (r) { return r.json().catch(function () { return {}; }); })
       .then(function (j) {
         try { sessionStorage.removeItem('lt_track'); } catch (e) {}
