@@ -131,6 +131,7 @@ function mapLead(b, headers) {
     direct_deposit: yn(b.direct_deposit),
     click_id: clean(b.click_id || b.clickid || b.transaction_id, 100),
     lp_subid1: clean(b.sub_id || b.subid || b.sub1 || b.utm_source, 100),
+    msclkid: clean(b.msclkid, 100),
     lp_subid2: 'lendify.today',
   };
   return { lead, errors };
