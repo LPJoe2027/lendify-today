@@ -13,9 +13,11 @@
 <script src="/assets/uet.js" defer></script>
 </head>
 <body>
-<header class="top"><div class="wrap"><a class="logo" href="/">Lend<span>ify</span></a><nav><span style="color:#cfd8e6;font-size:14px">🔒 Secure 256-bit encrypted form</span></nav></div></header>
+<header class="top"><div class="wrap"><a class="logo" href="/"><i class="mark">L</i><span>Lend<b>ify</b></span></a><span class="lock">🔒 Secure form</span></div></header>
 
+<div class="apply-band"></div>
 <div class="apply-shell">
+<div class="apply-card">
   <div class="progress"><i id="bar"></i></div>
   <div class="pmeta"><span id="stepno"></span><span id="pct"></span></div>
 
@@ -34,12 +36,13 @@
     <div style="position:absolute;left:-9999px" aria-hidden="true"><label>Leave blank <input name="bot-field" tabindex="-1" autocomplete="off"></label></div>
     <div id="steps"></div>
   </form>
+</div>
 
   <p class="small disc-top">Personal loans of $500 to $5,000 · APR 5.99% to 35.99% max · Repayment 61 days to 72 months · <a href="#rates">See rates, terms and an example</a></p>
   <div class="secure">🔒 Your information is encrypted and sent securely.</div>
 </div>
 
-<section style="max-width:560px;margin:0 auto 40px;padding:0 16px" class="disclosures" id="rates" aria-labelledby="rates-h">
+<div class="apply-disc"><section class="disclosures" id="rates" aria-labelledby="rates-h">
   <h2 id="rates-h">Rates, terms and disclosures</h2>
   <div class="disc-grid">
     <div class="disc-item"><div class="k">Maximum APR</div><div class="v">35.99%</div><p>Lenders in our network offer personal loans with APRs from 5.99% to a maximum of 35.99%. Your APR depends on the lender, your state and your credit profile.</p></div>
@@ -50,7 +53,7 @@
     <strong>Representative example:</strong> A $2,000 loan repaid over 12 months at 35.99% APR, with no origination fee, would have 12 monthly payments of $200.91. The total amount repaid would be $2,410.92, including $410.92 in interest and fees. This example includes all applicable fees and is shown for illustration only. It is not an offer; your lender will disclose your actual APR, fees, payment schedule and total cost before you accept.
   </div>
   <p class="small">Lendify is operated by Lead Plateau LLC, <span class="addr">30 N Gould St, Ste N, Sheridan, WY 82801</span>. Email: <a href="mailto:joe@leadplateau.xyz">joe@leadplateau.xyz</a>. Lendify is not a lender and does not make loans or credit decisions. We are paid by lenders and partners when we connect you with them. Late or missed payments may lead to added fees, collection activity and harm to your credit. Not available in all states, and not available to New York residents.</p>
-</section>
+</section></div>
 
 <footer><div class="wrap">
   <p class="links"><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Use</a><a href="/privacy#ccpa">Do Not Sell or Share My Personal Information</a><a href="https://seaofloans.com/unsubscribe?source=lendify.today" rel="noopener" target="_blank">Unsubscribe</a></p>
