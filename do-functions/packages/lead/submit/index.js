@@ -138,6 +138,27 @@ function mapLead(b, headers) {
 }
 
 
+// Decline exit path (offerwall / credit score CTA). Consumers no lender buys go here,
+// with their info prefilled so the rotating offers can prepop. AffiliateReferenceID carries
+// our click ID back on the exit-path partner's conversion pixel.
+const EXIT_BASE = 'https://secure.rspcdn.com/xprr/red/PID/16422/SID/';
+function exitUrl(b, lead) {
+  const sid = (v) => encodeURIComponent(String(v || '').replace(/[,/\s]+/g, '_').slice(0, 60));
+  const source = b.aff_id || b.affid || b.utm_source || 'direct';
+  const ref = lead.click_id || b.lead_ref || '';
+  const st = lead.state, zip = lead.zip_code, addr = lead.address;
+  const q = new URLSearchParams({
+    AffiliateReferenceID: ref,
+    fname: lead.first_name, custfname: lead.first_name,
+    lname: lead.last_name, custlname: lead.last_name,
+    email: lead.email, phone: lead.phone,
+    address: addr, custaddress: addr,
+    city: lead.city, state: st, province: st,
+    zip, custzip: zip, postalcode: zip, zipcode: zip,
+  });
+  return EXIT_BASE + [sid(source), sid(b.utm_campaign || b.sub1 || 'lendify'), sid(b.utm_content || b.sub2 || '')].join(',') + '?' + q.toString();
+}
+
 function reply(body, statusCode = 200) {
   return { statusCode, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }, body };
 }
@@ -178,7 +199,7 @@ async function main(args) {
     lp = await r.json().catch(() => ({}));
   } catch (e) {
     console.log('Lead Prosper post failed', String(e));
-    return reply({ error: 'upstream' }, 502);
+    return reply({ error: 'upstream', redirect_url: exitUrl(b, lead) });
   }
   // outcome only, never the lead
   console.log('lp result', JSON.stringify({ status: lp.status, code: lp.code, lead_id: lp.lead_id, message: lp.message }));
@@ -186,8 +207,10 @@ async function main(args) {
   const status = String(lp.status || '').toUpperCase();
   const redirect = lp.redirect_url || lp.redirect || (lp.data && lp.data.redirect_url) || '';
   if (status === 'ACCEPTED') return reply({ ok: true, lead_id: lp.lead_id, redirect_url: /^https?:\/\//i.test(redirect) ? redirect : undefined });
-  if (status === 'DUPLICATED' || status === 'DUPLICATE') return reply({ error: 'duplicate' });
-  return reply({ error: 'rejected' });
+  // not sold (no buyer, error or duplicate) -> decline exit path
+  if (lp.lead_id) b.lead_ref = 'lp' + lp.lead_id;
+  const declined = status === 'DUPLICATED' || status === 'DUPLICATE' ? 'duplicate' : 'rejected';
+  return reply({ error: declined, redirect_url: exitUrl(b, lead) });
 }
 
-module.exports = { main, mapLead };
+module.exports = { main, mapLead, exitUrl };
