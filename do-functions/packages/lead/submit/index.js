@@ -156,7 +156,8 @@ function exitUrl(b, lead) {
     city: lead.city, state: st, province: st,
     zip, custzip: zip, postalcode: zip, zipcode: zip,
   });
-  return EXIT_BASE + [sid(source), sid(b.utm_campaign || b.sub1 || 'lendify'), sid(b.utm_content || b.sub2 || '')].join(',') + '?' + q.toString();
+  // SID: site, traffic source, campaign (same layout on all four loan landers)
+  return EXIT_BASE + [sid('lendify'), sid(source), sid(b.utm_campaign || b.sub1 || '')].join(',') + '?' + q.toString();
 }
 
 function reply(body, statusCode = 200) {
